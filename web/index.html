@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Intransitive — Yapay Zekâya Karşı Oyna</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ccircle cx='24' cy='38' r='14' fill='%232563eb'/%3E%3Cpolygon points='37,10 51,10 58,17 58,31 51,38 37,38 30,31 30,17' fill='%23dc2626'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+  <!-- Shared SVG gradients for piece tokens -->
+  <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
+    <defs>
+      <linearGradient id="grad-blue" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#3b82f6"/>
+        <stop offset="100%" stop-color="#1d4ed8"/>
+      </linearGradient>
+      <linearGradient id="grad-red" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ef4444"/>
+        <stop offset="100%" stop-color="#b91c1c"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Intransitive</h1>
+        <p class="subtitle">Taş &gt; Makas &gt; Kağıt &gt; Taş · Rakip üsse ulaş veya rakibi bitir</p>
+      </div>
+      <div class="status-pills">
+        <span id="thinking-badge" class="thinking-badge" hidden>Motor yükleniyor...</span>
+        <span id="turn-badge" class="turn-badge turn-blue">Sıra: Mavi</span>
+      </div>
+    </header>
+
+    <div id="worker-error-banner" class="alert-banner alert-error" role="alert" hidden></div>
+    <div id="game-over-banner" class="game-over-banner" role="status" aria-live="polite" hidden></div>
+
+    <main class="main-layout">
+      <!-- Left: Board Column -->
+      <section class="board-column" aria-label="Oyun tahtası">
+        <div class="material-bar">
+          <div class="mat-side mat-blue">
+            <span class="mat-swatch swatch-blue" aria-hidden="true"></span>
+            <strong>Mavi</strong>
+            <span id="blue-counts" class="mat-counts">Taş 3 · Kağıt 4 · Makas 3</span>
+          </div>
+          <div class="mat-side mat-red">
+            <span class="mat-swatch swatch-red" aria-hidden="true"></span>
+            <strong>Kırmızı</strong>
+            <span id="red-counts" class="mat-counts">Taş 3 · Kağıt 4 · Makas 3</span>
+          </div>
+        </div>
+
+        <div class="board-frame">
+          <div class="coord-corner"></div>
+          <div id="files-top" class="coord-files" aria-hidden="true"></div>
+          <div class="coord-corner"></div>
+
+          <div id="ranks-left" class="coord-ranks" aria-hidden="true"></div>
+          <div class="board-stage">
+            <div id="board-grid" class="board-grid" role="grid" aria-label="9'a 9 Intransitive tahtası"></div>
+            <svg id="board-overlay" class="board-overlay" viewBox="0 0 900 900" aria-hidden="true"></svg>
+          </div>
+          <div id="ranks-right" class="coord-ranks" aria-hidden="true"></div>
+
+          <div class="coord-corner"></div>
+          <div id="files-bottom" class="coord-files" aria-hidden="true"></div>
+          <div class="coord-corner"></div>
+        </div>
+
+        <div class="stagnation-card">
+          <div class="stagnation-header">
+            <span>Yemesiz yarım hamle sayacı</span>
+            <strong id="ply-counter-value">0 / 200</strong>
+          </div>
+          <div class="stagnation-track" aria-hidden="true">
+            <div id="ply-progress-fill" class="stagnation-fill" style="width: 0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Controls & Info Column -->
+      <aside class="side-column">
+        <!-- Game Controls -->
+        <section class="panel" aria-label="Oyun kontrolleri">
+          <h2 class="panel-title">Oyun Ayarları</h2>
+
+          <div class="control-row">
+            <label class="field-label">Renk</label>
+            <div class="segmented" role="group" aria-label="Oyuncu rengi">
+              <button id="side-blue-btn" type="button" class="seg-btn seg-blue active" aria-pressed="true">
+                <span class="dot dot-blue" aria-hidden="true"></span> Mavi
+              </button>
+              <button id="side-red-btn" type="button" class="seg-btn seg-red" aria-pressed="false">
+                <span class="dot dot-red" aria-hidden="true"></span> Kırmızı
+              </button>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <label class="field-label" for="think-time-select">Düşünme süresi</label>
+            <select id="think-time-select" class="select-input">
+              <option value="200">0.2 s</option>
+              <option value="500">0.5 s</option>
+              <option value="1000" selected>1 s</option>
+              <option value="2000">2 s</option>
+              <option value="5000">5 s</option>
+            </select>
+          </div>
+
+          <div class="action-grid">
+            <button id="new-game-btn" type="button" class="btn btn-primary">Yeni oyun</button>
+            <button id="undo-btn" type="button" class="btn" disabled>Geri al</button>
+            <button id="flip-btn" type="button" class="btn">Tahtayı çevir</button>
+            <button id="hint-btn" type="button" class="btn btn-accent" disabled>İpucu</button>
+          </div>
+        </section>
+
+        <!-- Engine Info Panel -->
+        <section class="panel" aria-label="Motor bilgisi">
+          <div class="panel-head">
+            <h2 class="panel-title">Motor Bilgisi</h2>
+            <span id="engine-score-side" class="muted-small"></span>
+          </div>
+
+          <div class="eval-bar" title="Değerlendirme çubuğu (Mavi / Kırmızı)">
+            <div id="eval-bar-blue" class="eval-bar-blue" style="width: 50%"></div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric">
+              <span class="metric-label">Skor</span>
+              <strong id="engine-score" class="metric-value mono">—</strong>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Derinlik</span>
+              <strong id="engine-depth" class="metric-value mono">—</strong>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Düğüm</span>
+              <strong id="engine-nodes" class="metric-value mono">—</strong>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Süre</span>
+              <strong id="engine-time" class="metric-value mono">—</strong>
+            </div>
+          </div>
+
+          <div class="pv-box">
+            <span class="metric-label">En iyi hat</span>
+            <div id="engine-pv" class="pv-value mono">—</div>
+          </div>
+        </section>
+
+        <!-- Move List -->
+        <section class="panel" aria-label="Hamle geçmişi">
+          <div class="panel-head">
+            <h2 class="panel-title">Hamleler</h2>
+            <span id="move-count" class="muted-small">0 yarım hamle</span>
+          </div>
+          <div id="move-list" class="move-list mono">
+            <div class="move-empty">Henüz hamle yapılmadı.</div>
+          </div>
+        </section>
+
+        <!-- FEN Import / Export -->
+        <section class="panel" aria-label="Konum içe ve dışa aktarma">
+          <h2 class="panel-title">Konum (FEN)</h2>
+          <div class="fen-row">
+            <input id="fen-input" type="text" class="fen-input mono" spellcheck="false" autocomplete="off" aria-label="Konum metni">
+          </div>
+          <div class="fen-actions">
+            <button id="fen-import-btn" type="button" class="btn btn-sm">Konumu yükle</button>
+            <button id="fen-copy-btn" type="button" class="btn btn-sm">Kopyala</button>
+          </div>
+          <div id="fen-feedback" class="fen-feedback" role="status" aria-live="polite"></div>
+        </section>
+
+        <!-- Piece Legend (accessibility + quick reference) -->
+        <section class="panel panel-compact" aria-label="Taş rehberi">
+          <div class="panel-head">
+            <h2 class="panel-title">Taş Rehberi</h2>
+            <span class="muted-small">Mavi: Daire · Kırmızı: Sekizgen</span>
+          </div>
+          <div id="legend-pieces" class="legend-grid"></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

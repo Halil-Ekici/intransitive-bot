@@ -1,0 +1,27 @@
+# build outputs and generated tables (regenerate with tools/tbgen.cpp, see README)
+build/
+*.exe
+*.pdb
+*.obj
+*.o
+wasm/weights_embed.h
+web_artifact/
+site_bot_konsol.js
+
+# large self-play data and experiments
+data/
+nets/
+backup_*/
+nnue_tools/*.exe
+nnue_tools/*.pdb
+
+# helper-agent workspaces: keep only their task briefs and reports
+danisma/**
+!danisma/*/
+!danisma/*/TASK.md
+!danisma/*/report.md
+!danisma/*/neon_report.md
+!danisma/*/astra_tb_report.md
+
+__pycache__/
+*.pyc
