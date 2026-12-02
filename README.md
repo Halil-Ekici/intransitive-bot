@@ -8,7 +8,8 @@ type it beats (R > S > P > R), and the first piece to step onto the opponent's b
 
 | Measurement | Result |
 |---|---|
-| v11 (browser build, 1 thread, 1.2 s/move) vs the site's **HushHush Hard** engine (Fairy-Stockfish based), 20 games | **+13 =3 −4** (72.5%) |
+| v13 (browser build, 1 thread, 1.2 s/move, no tablebases) vs the site's **HushHush Hard** engine (Fairy-Stockfish based), 40 games | **+32 =3 −5** (83.75%, about +285 Elo) |
+| v11 (same setup), 20 games | **+13 =3 −4** (72.5%) |
 | v13 vs v11, 600 games at 50 ms/move | **+428 =87 −85**, about **+226 Elo** (95%: +197 … +257) |
 
 Self-play history (each step measured with color-swapped game pairs; full table in the reports below):

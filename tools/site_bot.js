@@ -1,4 +1,4 @@
-﻿// Injected into meaf.us/rps2 "Play the Engine" page. The b64 placeholder is replaced by gzipped+base64 wasm.
+// Injected into meaf.us/rps2 "Play the Engine" page. The b64 placeholder is replaced by gzipped+base64 wasm.
 (async () => {
   if (window.__bot) window.__bot.running = false;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -62,7 +62,7 @@
     btn('Start game')?.click(); await sleep(1500);
     bot.lastKey = null;
   }
-  bot.maxGames = 20;
+  bot.maxGames = 40;
   if (btn('Start game')) await startGame('Blue');
   let idleSince = Date.now();
   while (bot.running) {
